@@ -22,7 +22,7 @@ dev = [
   "syrupy==4.8.0",
   "testcontainers==4.9.0",
   "pre-commit==4.0.1",
-  "import-linter==2.1",
+  "import-linter==2.11",
   "pip-audit==2.7.3",
   "cyclonedx-bom==4.6.1",
   # Observability for tests
