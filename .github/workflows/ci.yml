@@ -33,7 +33,7 @@ jobs:
         with:
           fetch-depth: 0 # gitleaks needs history
 
-      - uses: astral-sh/setup-uv@v4
+      - uses: astral-sh/setup-uv@v7
         with:
           version: ${{ env.UV_VERSION }}
           enable-cache: true
@@ -64,7 +64,7 @@ jobs:
     timeout-minutes: 8
     steps:
       - uses: actions/checkout@v4
-      - uses: astral-sh/setup-uv@v4
+      - uses: astral-sh/setup-uv@v7
         with:
           version: ${{ env.UV_VERSION }}
           enable-cache: true
@@ -81,7 +81,7 @@ jobs:
     timeout-minutes: 3
     steps:
       - uses: actions/checkout@v4
-      - uses: astral-sh/setup-uv@v4
+      - uses: astral-sh/setup-uv@v7
         with: { version: "${{ env.UV_VERSION }}", enable-cache: true }
       - run: uv python install ${{ env.PYTHON_VERSION }}
       - run: uv sync --all-packages
@@ -96,7 +96,7 @@ jobs:
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@v4
-      - uses: astral-sh/setup-uv@v4
+      - uses: astral-sh/setup-uv@v7
         with: { version: "${{ env.UV_VERSION }}", enable-cache: true }
       - run: uv python install ${{ env.PYTHON_VERSION }}
       - run: uv sync --all-packages
@@ -126,7 +126,7 @@ jobs:
         options: --privileged
     steps:
       - uses: actions/checkout@v4
-      - uses: astral-sh/setup-uv@v4
+      - uses: astral-sh/setup-uv@v7
         with: { version: "${{ env.UV_VERSION }}", enable-cache: true }
       - run: uv python install ${{ env.PYTHON_VERSION }}
       - run: uv sync --all-packages
@@ -144,7 +144,7 @@ jobs:
     timeout-minutes: 5
     steps:
       - uses: actions/checkout@v4
-      - uses: astral-sh/setup-uv@v4
+      - uses: astral-sh/setup-uv@v7
         with: { version: "${{ env.UV_VERSION }}", enable-cache: true }
       - run: uv python install ${{ env.PYTHON_VERSION }}
       - run: uv sync --all-packages
@@ -170,7 +170,7 @@ jobs:
     if: hashFiles('tests/eval/**/*.py') != ''
     steps:
       - uses: actions/checkout@v4
-      - uses: astral-sh/setup-uv@v4
+      - uses: astral-sh/setup-uv@v7
         with: { version: "${{ env.UV_VERSION }}", enable-cache: true }
       - run: uv python install ${{ env.PYTHON_VERSION }}
       - run: uv sync --all-packages
@@ -187,7 +187,7 @@ jobs:
     needs: [unit]
     steps:
       - uses: actions/checkout@v4
-      - uses: astral-sh/setup-uv@v4
+      - uses: astral-sh/setup-uv@v7
         with: { version: "${{ env.UV_VERSION }}", enable-cache: true }
       - run: uv python install ${{ env.PYTHON_VERSION }}
       - run: uv sync --all-packages
