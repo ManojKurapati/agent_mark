@@ -20,7 +20,7 @@ dev = [
   "pytest-xdist==3.6.1",
   "hypothesis==6.122.3",
   "syrupy==4.8.0",
-  "testcontainers==4.9.0",
+  "testcontainers==4.14.2",
   "pre-commit==4.0.1",
   "import-linter==2.1",
   "pip-audit==2.7.3",
