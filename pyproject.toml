@@ -23,7 +23,7 @@ dev = [
   "testcontainers==4.9.0",
   "pre-commit==4.0.1",
   "import-linter==2.1",
-  "pip-audit==2.7.3",
+  "pip-audit==2.10.0",
   "cyclonedx-bom==4.6.1",
   # Observability for tests
   "structlog==24.4.0",
