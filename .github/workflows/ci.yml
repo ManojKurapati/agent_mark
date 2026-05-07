@@ -106,7 +106,7 @@ jobs:
             -m "not integration and not eval and not live" \
             --cov --cov-report=term --cov-report=xml \
             -n auto
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         if: always()
         with:
           name: coverage-${{ github.run_id }}
@@ -154,7 +154,7 @@ jobs:
         run: uv run ruff check --select S .
       - name: cyclonedx SBOM
         run: uv run cyclonedx-py environment -o sbom.cdx.json
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: sbom-${{ github.run_id }}
           path: sbom.cdx.json
