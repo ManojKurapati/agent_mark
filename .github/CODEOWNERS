@@ -1,0 +1,28 @@
+# Anyone owning a path is auto-requested for review on PRs touching it.
+# Keep this list minimal and concrete — there is one user (the founder)
+# at present, but the structure is here for when the team grows.
+
+# Default
+*                                       @youralera
+
+# Foundational shared packages — high blast radius
+/packages/am-core/                      @youralera
+/packages/am-llm/                       @youralera
+/packages/am-obs/                       @youralera
+
+# Orchestrator — multi-tier reviewer expected
+/agents/cmo/                            @youralera
+
+# Anything that talks to the outside world
+/agents/publishing/                     @youralera
+/services/api/                          @youralera
+
+# Architecture decisions and SLOs
+/docs/adr/                              @youralera
+/docs/slos.yaml                         @youralera
+
+# Build / CI / infra
+/.github/                               @youralera
+/infra/                                 @youralera
+/Makefile                               @youralera
+/pyproject.toml                         @youralera

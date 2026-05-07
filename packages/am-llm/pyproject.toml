@@ -1,0 +1,27 @@
+[project]
+name = "am-llm"
+version = "0.0.1"
+description = "Claude wrapper: model routing, prompt-cache enforcement, parse_response[T], cost meter."
+readme = "README.md"
+requires-python = ">=3.12,<3.13"
+license = { text = "Proprietary" }
+
+dependencies = [
+  "am-core",
+  "am-obs",
+  "anthropic>=0.40.0,<1.0",
+  # claude-agent-sdk is wired through am-llm so every agent module gets a
+  # consistent factory (model routing, cache enforcement, telemetry).
+  "claude-agent-sdk>=0.1.0,<0.2",
+  "tenacity==9.0.0",
+]
+
+[build-system]
+requires = ["hatchling>=1.27"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/am_llm"]
+
+[tool.hatch.build.targets.wheel.force-include]
+"src/am_llm/py.typed" = "am_llm/py.typed"

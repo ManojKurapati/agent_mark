@@ -1,0 +1,53 @@
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.eggs/
+*.so
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.pyright/
+.coverage
+.coverage.*
+htmlcov/
+coverage.xml
+dist/
+build/
+.venv/
+venv/
+
+# Env / secrets
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+
+# IDE
+.vscode/
+.idea/
+*.swp
+.DS_Store
+
+# uv
+.uv/
+
+# Frontend
+frontend/node_modules/
+frontend/.next/
+frontend/out/
+
+# Local infra state
+infra/.local/
+*.sqlite
+
+# LLM cassettes — committed under tests/fixtures/cassettes only
+*.cassette.tmp
+
+# Docs build
+docs/site/
+
+# OS
+Thumbs.db
+prd.md

@@ -1,0 +1,29 @@
+[project]
+name = "am-obs"
+version = "0.0.1"
+description = "Observability primitives: structlog, OpenTelemetry, Langfuse, @traced_agent."
+readme = "README.md"
+requires-python = ">=3.12,<3.13"
+license = { text = "Proprietary" }
+
+dependencies = [
+  "am-core",
+  "structlog==24.4.0",
+  "opentelemetry-api==1.29.0",
+  "opentelemetry-sdk==1.29.0",
+  "opentelemetry-exporter-otlp-proto-http==1.29.0",
+  # Langfuse SDK is optional at runtime — am-obs falls back to a no-op
+  # provider if not installed. We pin it for the wheel anyway so dev/CI
+  # share a known-good version.
+  "langfuse==2.59.0",
+]
+
+[build-system]
+requires = ["hatchling>=1.27"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/am_obs"]
+
+[tool.hatch.build.targets.wheel.force-include]
+"src/am_obs/py.typed" = "am_obs/py.typed"

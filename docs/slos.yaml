@@ -1,0 +1,61 @@
+# Service Level Objectives.
+# CODEOWNED. Changes require platform-team review.
+#
+# Burn-rate alerts are configured in Grafana from this file via a script
+# in `infra/scripts/slo-to-grafana.py` (added in M8).
+
+version: 1
+
+slos:
+  - name: api_availability
+    description: FastAPI gateway should be reachable on /healthz.
+    target: 0.999
+    window: 30d
+    sli:
+      type: ratio
+      good: prometheus_query("sum(rate(http_requests_total{status!~'5..'}[5m]))")
+      total: prometheus_query("sum(rate(http_requests_total[5m]))")
+
+  - name: campaign_workflow_success
+    description: CampaignWorkflow runs that complete without error.
+    target: 0.995
+    window: 7d
+    sli:
+      type: ratio
+      good: prometheus_query("sum(rate(temporal_workflow_completed_total{workflow='CampaignWorkflow',status='completed'}[1h]))")
+      total: prometheus_query("sum(rate(temporal_workflow_completed_total{workflow='CampaignWorkflow'}[1h]))")
+
+  - name: publishing_success
+    description: Publishing actions that succeeded against the platform API.
+    target: 0.999
+    window: 7d
+    sli:
+      type: ratio
+      good: prometheus_query("sum(rate(publishing_actions_total{status='success'}[1h]))")
+      total: prometheus_query("sum(rate(publishing_actions_total[1h]))")
+
+  - name: governance_pass_rate
+    description: Generated content that passes the Governance Agent on first review.
+    target: 0.98
+    window: 7d
+    sli:
+      type: ratio
+      good: prometheus_query("sum(rate(governance_decisions_total{verdict='approved'}[1h]))")
+      total: prometheus_query("sum(rate(governance_decisions_total[1h]))")
+
+  - name: copy_generation_p95_latency
+    description: 95th percentile end-to-end latency for /v1/copy/generate.
+    target_ms: 30000
+    window: 7d
+    sli:
+      type: latency
+      query: prometheus_query("histogram_quantile(0.95, sum(rate(http_request_duration_seconds_bucket{path='/v1/copy/generate'}[5m])) by (le))")
+
+  - name: prompt_cache_hit_rate
+    description: Anthropic prompt-cache hit rate across all production calls.
+    target: 0.80
+    window: 7d
+    sli:
+      type: ratio
+      good: prometheus_query("sum(rate(llm_cache_read_tokens_total[5m]))")
+      total: prometheus_query("sum(rate(llm_input_tokens_total[5m]))")

@@ -1,0 +1,199 @@
+[project]
+name = "agent-mark"
+version = "0.0.0"
+description = "Multi-agentic marketing system — workspace root."
+readme = "README.md"
+requires-python = ">=3.12,<3.13"
+license = { text = "Proprietary" }
+authors = [{ name = "agent-mark contributors" }]
+
+# The workspace root has no runtime deps. Each member declares its own.
+dependencies = []
+
+[dependency-groups]
+dev = [
+  "ruff==0.7.4",
+  "pyright==1.1.389",
+  "pytest==8.3.4",
+  "pytest-asyncio==0.24.0",
+  "pytest-cov==6.0.0",
+  "pytest-xdist==3.6.1",
+  "hypothesis==6.122.3",
+  "syrupy==4.8.0",
+  "testcontainers==4.9.0",
+  "pre-commit==4.0.1",
+  "import-linter==2.1",
+  "pip-audit==2.7.3",
+  "cyclonedx-bom==4.6.1",
+  # Observability for tests
+  "structlog==24.4.0",
+]
+
+[tool.uv.workspace]
+# Members are added as they are populated. Empty stubs would resolve fine but
+# would dilute the meaning of `uv sync` (it would silently succeed for unwritten
+# packages). Each new package is added here together with its first real code.
+members = [
+  "packages/am-core",
+  "packages/am-llm",
+  "packages/am-obs",
+]
+
+[tool.uv.sources]
+am-core = { workspace = true }
+am-llm = { workspace = true }
+am-obs = { workspace = true }
+
+# ---------------------------------------------------------------------------
+# Ruff — lint + format. Single source of truth, replaces black/isort/flake8.
+# ---------------------------------------------------------------------------
+[tool.ruff]
+line-length = 100
+target-version = "py312"
+src = ["packages", "services", "agents"]
+extend-exclude = ["migrations/versions", "frontend"]
+
+[tool.ruff.lint]
+select = [
+  "E", "F", "W",         # pycodestyle / pyflakes
+  "I",                    # isort
+  "B",                    # flake8-bugbear
+  "C4",                   # flake8-comprehensions
+  "UP",                   # pyupgrade
+  "S",                    # bandit
+  "RUF",                  # ruff-specific
+  "ASYNC",                # async correctness
+  "SIM",                  # simplify
+  "TID",                  # tidy imports
+  "PTH",                  # use pathlib
+  "PL",                   # pylint
+  "PERF",                 # perflint
+  "FBT",                  # boolean traps
+  "RET",                  # return
+  "ARG",                  # unused arguments
+  "ANN",                  # annotations
+  "T20",                  # no print
+  "DTZ",                  # naive datetimes
+  "LOG", "G",             # logging hygiene
+  "ICN",                  # import conventions
+  "PIE",                  # misc pie
+  "TRY",                  # tryceratops
+  "FURB",                 # refurb
+  "ERA",                  # commented-out code
+]
+ignore = [
+  "ANN401",               # allow Any only at LLM boundary; enforced separately
+  "ANN101",               # `self` annotation — deprecated rule, pyright infers
+  "ANN102",               # `cls` annotation — deprecated rule, pyright infers
+  "PLR0913",              # too many args is fine for typed config classes
+  "TRY003",               # long messages OK in raise
+  "S101",                 # asserts OK (we use them defensively)
+  "G004",                 # f-string in logging is fine for structlog
+]
+
+[tool.ruff.lint.per-file-ignores]
+"tests/**/*.py" = ["S", "ANN", "PLR2004", "ARG", "FBT"]
+"**/conftest.py" = ["ANN"]
+"**/__init__.py" = ["F401"]
+
+[tool.ruff.lint.isort]
+known-first-party = ["am_core", "am_llm", "am_obs"]
+force-sort-within-sections = true
+
+[tool.ruff.format]
+quote-style = "double"
+indent-style = "space"
+docstring-code-format = true
+
+# ---------------------------------------------------------------------------
+# Pyright — strict from day one. Greenfield = no migration cost.
+# ---------------------------------------------------------------------------
+[tool.pyright]
+include = ["packages"]
+# `services` and `agents` are added back as they are populated.
+exclude = ["**/__pycache__", "**/.venv", "frontend", "migrations/versions"]
+pythonVersion = "3.12"
+pythonPlatform = "All"
+typeCheckingMode = "strict"
+# Our own packages ship with `py.typed`; we only flag missing stubs from
+# third parties that haven't marked themselves as typed.
+reportMissingTypeStubs = "warning"
+reportImplicitOverride = "error"
+reportUnknownMemberType = "error"
+reportUnknownArgumentType = "error"
+reportUnknownVariableType = "error"
+reportUnknownParameterType = "error"
+reportUntypedFunctionDecorator = "error"
+reportPrivateUsage = "error"
+reportConstantRedefinition = "error"
+reportDeprecated = "error"
+reportInconsistentConstructor = "error"
+reportOverlappingOverload = "error"
+
+# ---------------------------------------------------------------------------
+# Pytest
+# ---------------------------------------------------------------------------
+[tool.pytest.ini_options]
+minversion = "8.0"
+asyncio_mode = "auto"
+testpaths = ["tests"]
+addopts = [
+  "-ra",
+  "--strict-config",
+  "--strict-markers",
+  "--showlocals",
+]
+markers = [
+  "unit: fast in-process tests",
+  "integration: requires testcontainers (Postgres/Redpanda/Temporal)",
+  "contract: schema/pact contract tests",
+  "eval: LLM eval suite (cassette replay by default)",
+  "live: real network/LLM calls (skipped unless EVAL_LIVE=1)",
+]
+filterwarnings = [
+  "error",                                    # warnings are errors in tests
+  "ignore::DeprecationWarning:pkg_resources", # noisy third-party
+]
+
+# ---------------------------------------------------------------------------
+# Coverage
+# ---------------------------------------------------------------------------
+[tool.coverage.run]
+branch = true
+parallel = true
+source = ["packages", "services", "agents"]
+omit = ["*/tests/*", "*/migrations/*", "*/__main__.py"]
+
+[tool.coverage.report]
+show_missing = true
+skip_covered = false
+fail_under = 70
+exclude_lines = [
+  "pragma: no cover",
+  "raise NotImplementedError",
+  "if TYPE_CHECKING:",
+  "@overload",
+]
+
+# ---------------------------------------------------------------------------
+# import-linter — enforces architectural contracts
+# (e.g., agents must not import services.api directly)
+# ---------------------------------------------------------------------------
+[tool.importlinter]
+root_packages = ["am_core", "am_llm", "am_obs"]
+
+[[tool.importlinter.contracts]]
+name = "am-core has no internal deps"
+type = "forbidden"
+source_modules = ["am_core"]
+forbidden_modules = ["am_llm", "am_obs"]
+
+# Future contracts (added as packages land):
+#  - am_obs forbidden from importing domain packages (memory, mcp-tools, governance, learning)
+#  - agents.* forbidden from importing services.api
+#  - am_llm forbidden from importing am_memory (memory wires through MCP, not directly)
+
+# The workspace root is a virtual project — it has no source of its own
+# and is never built into a wheel. uv supports this via `tool.uv.package = false`.
+[tool.uv]
+package = false

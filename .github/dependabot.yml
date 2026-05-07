@@ -1,0 +1,29 @@
+version: 2
+
+# Renovate is preferred (better grouping + auto-merge), but Dependabot
+# works out of the box on GitHub. Once Renovate is configured (M0 follow-up),
+# this file is removed.
+
+updates:
+  - package-ecosystem: "github-actions"
+    directory: "/"
+    schedule:
+      interval: "weekly"
+    groups:
+      actions-minor-patch:
+        update-types: ["minor", "patch"]
+
+  - package-ecosystem: "pip"
+    directory: "/"
+    schedule:
+      interval: "weekly"
+    open-pull-requests-limit: 5
+    groups:
+      anthropic:
+        patterns: ["anthropic", "claude-agent-sdk"]
+      pydantic:
+        patterns: ["pydantic*"]
+      observability:
+        patterns: ["opentelemetry-*", "structlog", "langfuse"]
+      tooling:
+        patterns: ["ruff", "pyright", "pytest*", "hypothesis", "syrupy"]

@@ -1,0 +1,223 @@
+name: ci
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+# Single workflow with parallel jobs. Every job below is a required check
+# for merging into `main` (configured in branch protection — not in this file).
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+env:
+  UV_VERSION: "0.5.11"
+  PYTHON_VERSION: "3.12.7"
+  # Replay mode for the eval suite (no network). Live evals run on the
+  # `eval-live` job below, gated on a label or nightly cron.
+  AM_EVAL_MODE: replay
+
+jobs:
+  # ---------------------------------------------------------------------
+  # Lint — ruff (lint + format), uv lock check, gitleaks
+  # ---------------------------------------------------------------------
+  lint:
+    name: lint
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0 # gitleaks needs history
+
+      - uses: astral-sh/setup-uv@v4
+        with:
+          version: ${{ env.UV_VERSION }}
+          enable-cache: true
+
+      - name: Set up Python
+        run: uv python install ${{ env.PYTHON_VERSION }}
+
+      - name: uv lock --check
+        run: uv lock --check
+
+      - name: ruff check
+        run: uv run ruff check .
+
+      - name: ruff format check
+        run: uv run ruff format --check .
+
+      - name: gitleaks
+        uses: gitleaks/gitleaks-action@v2
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+  # ---------------------------------------------------------------------
+  # Type check — pyright strict
+  # ---------------------------------------------------------------------
+  typecheck:
+    name: typecheck
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v4
+        with:
+          version: ${{ env.UV_VERSION }}
+          enable-cache: true
+      - run: uv python install ${{ env.PYTHON_VERSION }}
+      - run: uv sync --all-packages
+      - run: uv run pyright
+
+  # ---------------------------------------------------------------------
+  # Architectural import contracts
+  # ---------------------------------------------------------------------
+  arch:
+    name: arch
+    runs-on: ubuntu-24.04
+    timeout-minutes: 3
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v4
+        with: { version: "${{ env.UV_VERSION }}", enable-cache: true }
+      - run: uv python install ${{ env.PYTHON_VERSION }}
+      - run: uv sync --all-packages
+      - run: uv run lint-imports
+
+  # ---------------------------------------------------------------------
+  # Unit + contract tests
+  # ---------------------------------------------------------------------
+  unit:
+    name: unit
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v4
+        with: { version: "${{ env.UV_VERSION }}", enable-cache: true }
+      - run: uv python install ${{ env.PYTHON_VERSION }}
+      - run: uv sync --all-packages
+      - name: pytest
+        run: |
+          uv run pytest \
+            -m "not integration and not eval and not live" \
+            --cov --cov-report=term --cov-report=xml \
+            -n auto
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: coverage-${{ github.run_id }}
+          path: coverage.xml
+          retention-days: 7
+
+  # ---------------------------------------------------------------------
+  # Integration — testcontainers (Postgres, Redpanda, Temporal dev server)
+  # ---------------------------------------------------------------------
+  integration:
+    name: integration
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    services:
+      docker:
+        image: docker:27-dind
+        options: --privileged
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v4
+        with: { version: "${{ env.UV_VERSION }}", enable-cache: true }
+      - run: uv python install ${{ env.PYTHON_VERSION }}
+      - run: uv sync --all-packages
+      - name: pytest -m integration
+        run: uv run pytest -m integration -v
+        env:
+          TESTCONTAINERS_RYUK_DISABLED: "true"
+
+  # ---------------------------------------------------------------------
+  # Security — pip-audit, ruff S, Trivy on built images (build job below)
+  # ---------------------------------------------------------------------
+  security:
+    name: security
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v4
+        with: { version: "${{ env.UV_VERSION }}", enable-cache: true }
+      - run: uv python install ${{ env.PYTHON_VERSION }}
+      - run: uv sync --all-packages
+      - name: pip-audit
+        run: uv run pip-audit --strict --disable-pip
+      - name: ruff S (bandit subset)
+        run: uv run ruff check --select S .
+      - name: cyclonedx SBOM
+        run: uv run cyclonedx-py environment -o sbom.cdx.json
+      - uses: actions/upload-artifact@v4
+        with:
+          name: sbom-${{ github.run_id }}
+          path: sbom.cdx.json
+          retention-days: 30
+
+  # ---------------------------------------------------------------------
+  # LLM eval — replay (cassette) by default. Cost-capped live job below.
+  # ---------------------------------------------------------------------
+  eval-replay:
+    name: eval-replay
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    if: hashFiles('tests/eval/**/*.py') != ''
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v4
+        with: { version: "${{ env.UV_VERSION }}", enable-cache: true }
+      - run: uv python install ${{ env.PYTHON_VERSION }}
+      - run: uv sync --all-packages
+      - name: pytest -m eval
+        run: uv run pytest -m eval -v
+
+  eval-live:
+    name: eval-live
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    if: |
+      contains(github.event.pull_request.labels.*.name, 'eval:live') ||
+      github.event_name == 'schedule'
+    needs: [unit]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v4
+        with: { version: "${{ env.UV_VERSION }}", enable-cache: true }
+      - run: uv python install ${{ env.PYTHON_VERSION }}
+      - run: uv sync --all-packages
+      - name: pytest -m "eval and live"
+        run: uv run pytest -m "eval and live" -v
+        env:
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+          AM_EVAL_MODE: live
+          AM_EVAL_BUDGET_USD: "5.00"
+
+  # ---------------------------------------------------------------------
+  # Build — Docker images per service (added in M1 when services exist)
+  # ---------------------------------------------------------------------
+  build:
+    name: build
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    if: hashFiles('services/*/Dockerfile') != ''
+    needs: [lint, typecheck, unit]
+    permissions:
+      contents: read
+      packages: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: docker/setup-buildx-action@v3
+      - uses: docker/login-action@v3
+        if: github.event_name != 'pull_request'
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - name: Build images
+        run: echo "Image build will be wired in M1"
